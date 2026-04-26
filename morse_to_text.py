@@ -100,21 +100,19 @@ class MorseDecoder:
         self.__decode_state = morse_decode_table
 
     # The key up and key down symbols, the significant ones from here, are
-    def one_symbol(self, parts):
+    def one_symbol(self, parts, ditDahSplit, wordSplit):
         decoded = None
-        if 'u' == parts[0]:
-            xmitter = int(parts[1])
-            len = int(parts[2])
-            if len > 20:
+        if 'u' == parts['code']:
+            len = int(parts['time'])
+            if len > ditDahSplit:
                 decoded = self.__decode_state['char']
                 if decoded is not None:
-                    if len > 50:
+                    if len > wordSplit:
                         decoded = decoded + ' '
                 self.__decode_state = morse_decode_table
-        elif 'd' == parts[0]:
-            xmitter = int(parts[1])
-            len = int(parts[2])
-            if len > 20:
+        elif 'd' == parts['code']:
+            len = int(parts['time'])
+            if len > ditDahSplit:
                 self.__decode_state = self.__decode_state['dah']
             else:
                 self.__decode_state = self.__decode_state['dit']
@@ -122,7 +120,7 @@ class MorseDecoder:
                 self.__decode_state = morse_decode_table
 
         return decoded
-                
+
 
 def case_to_time(c):
     if c.islower():
