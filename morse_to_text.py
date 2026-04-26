@@ -73,20 +73,21 @@ morse_decode_table = None
 
 def build_morse_decode_table(morse_table):
     global morse_decode_table
-    morse_decode_table = {'dit':None, 'dah':None, 'char':None}
+    morse_decode_table = {'dit':None, 'dah':None, 'char':None, 'error':False}
     for s in morse_table:
         entry = morse_decode_table
         target = s['c']
         for c in s['s']:
             if 'd' == c:
                 if entry['dit'] is None:
-                    entry['dit'] = copy.deepcopy({'dit':None, 'dah':None, 'char':None})
+                    entry['dit'] = copy.deepcopy({'dit':None, 'dah':None, 'char':None, 'error':True})
                 entry = entry['dit']
             else:
                 if entry['dah'] is None:
-                    entry['dah'] = copy.deepcopy({'dit':None, 'dah':None, 'char':None})
+                    entry['dah'] = copy.deepcopy({'dit':None, 'dah':None, 'char':None, 'error':True})
                 entry = entry['dah']
         entry['char'] = target
+        entry['error'] = False
 
 build_morse_decode_table(morse_table)
 
@@ -109,6 +110,11 @@ class MorseDecoder:
                 if decoded is not None:
                     if len > wordSplit:
                         decoded = decoded + ' '
+                else:
+                    if self.__decode_state['error']:
+                        decoded = '{'
+                        if len > wordSplit:
+                            decoded = decoded + ' '
                 self.__decode_state = morse_decode_table
         elif 'd' == parts['code']:
             len = int(parts['time'])

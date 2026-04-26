@@ -12,6 +12,7 @@ from sys import stdout
 import serial
 # import io
 from morse_to_text import MorseDecoder, MorseEncoder
+from math import log, exp
 
 active_transmitter = 1
 paddle_mode = None
@@ -446,6 +447,7 @@ class recvThread(threading.Thread):
         self.stopThread = stopThread
 
     def run(self):
+        samples = [log(10) for _ in range(10)]
         while not self.stopThread.is_set():
             line = self.port.readline()
             if not self.stopThread.is_set():
@@ -463,18 +465,38 @@ class recvThread(threading.Thread):
                 elif 'xoff' == line[0]:
                     # print("Receiver attempting to pause the transmitter")
                     self.xmitter.pause(int(line[1]))
-                elif 'u' == line[0] or 'd' == line[0]:
+                elif ('u' == line[0] or 'd' == line[0]) and 0 != int(line[2]):
                     global recording_button
+                    global paddle_mode;
+                    ditDahSplit = 17
+                    wordSplit = 45
+                    # print(f"paddle_mode = {paddle_mode.get()}")
+                    if "Manual" == paddle_mode.get():
+                        ditDahSplit = exp(sum(samples)/10.0)
+                        wordSplit = int(2.6 * ditDahSplit)
+                        ditDahSplit = int(ditDahSplit)
+                        print(f"wordSplit = {wordSplit}, ditDahSplit = {ditDahSplit}")
+                        sample = float(line[2])
+                        if 'd' == line[0] and 0 < int(line[2]):
+                            print(f"recording a sample of {sample}")
+                            samples = samples[1:] + [log(float(line[2]))]
                     if None is not recording_button:
                         recording_button.key_input(line[0], line[2])
-                else:
-                    print("Received the line '%s'" % line)
-
-                    c = self.decoder.one_symbol(line)
+                    # The timing numbers are going to be 1.72 * the dot time and
+                    # 4.5 * the dot time.
+                    # For iambic and semiautomatic modes, the dot time is 10.  For
+                    # manual mode, the dot time will have to be determined from the
+                    # morse that was hand sent and the second number will be 2.6 times
+                    # the first one
+                    c = self.decoder.one_symbol({"code":line[0], "time":line[2]}, ditDahSplit, wordSplit)
                     if c is not None:
                         self.window.addChar(c)
                         # stdout.write(c)
                         # stdout.flush()
+                else:
+                    # print("Received the line '%s'" % line)
+                    pass
+
 
 class DongleConnectionProtocol():
     def __init__(self, xmit_queue):
