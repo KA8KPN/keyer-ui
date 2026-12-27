@@ -200,45 +200,6 @@ class RecordButton(tkinter.ttk.Button):
         if recording_button is not None:
             recording_button.end_recording()
 
-class TopBar(tkinter.ttk.Frame):
-    def __init__(self, master, **kwargs):
-        super(TopBar, self).__init__(master, **kwargs)
-        self.left = tkinter.ttk.Label(self, text="Paddle Mode: ")
-        options = ["Iambic-A", "Semiautomatic", "Manual"]
-        global paddle_mode
-        paddle_mode = tkinter.StringVar()
-        paddle_mode.set("Iambic-A")
-        paddle_mode.trace('w', changeDropdown)
-        self.mode = tkinter.OptionMenu(self, paddle_mode, *options)
-        self.reverse = tkinter.ttk.Button(self, text="Reverse", command=reverseCallBack)
-        global record_button
-        record_button = RecordButton(self, text="Memory Record")
-        self.right = tkinter.ttk.Frame(self, relief="ridge")
-        self.columnconfigure(0, weight=0)
-        self.columnconfigure(1, weight=0)
-        self.columnconfigure(2, weight=0)
-        self.columnconfigure(3, weight=1)
-        self.columnconfigure(4, weight=1)
-        self.left.grid(padx=2, column=0, row=0, sticky=(tkinter.W))
-        self.mode.grid(padx=2, column=1, row=0, sticky=(tkinter.W))
-        self.reverse.grid(padx=2, column=2, row=0, sticky=(tkinter.W))
-        record_button.grid(padx=2, column=3, row=0, sticky=(tkinter.E))
-        self.right.grid(padx=2, column=4, row=0, sticky=(tkinter.E))
-        self.wpmPlus = tkinter.ttk.Button(self.right, text="+")
-        self.wpmMinus = tkinter.ttk.Button(self.right, text="-")
-        self.wpm = tkinter.ttk.Label(self.right, text="18 WPM")
-        self.wpmPlus.grid(column=2, row=0)
-        self.wpm.grid(column=1, row=0)
-        self.wpmMinus.grid(column=0, row=0)
-
-    def save_config(self):
-        # At the very least needs speed and paddle mode
-        pass
-
-    def restore_config(self, config):
-        # At the very least needs speed and paddle mode
-        pass
-
 class TransmitterButton(tkinter.ttk.Button):
     def __init__(self, master, which, stylename, connection, **kwargs):
         super(TransmitterButton, self).__init__(master, **kwargs)
@@ -328,32 +289,60 @@ class TransmitterButtons(tkinter.ttk.Frame):
         return self.selected_button
 
 
-# NOTE:  The display I want to configure for is 1024x600 pixels
-class mainWindow(tkinter.ttk.Frame):
-    def __init__(self, top, encoder, connection, **kwargs):
-        super().__init__(top)
-        self.encoder = encoder
+class PaddleMode(tkinter.ttk.Frame):
+    def __init__(self, master, **kwargs):
+        super(PaddleMode, self).__init__(master, **kwargs)
+        self.left = tkinter.ttk.Label(self, text="Paddle Mode: ")
+        options = ["Iambic-A", "Semiautomatic", "Manual"]
+        global paddle_mode
+        paddle_mode = tkinter.StringVar()
+        paddle_mode.set("Iambic-A")
+        paddle_mode.trace('w', changeDropdown)
+        self.mode = tkinter.OptionMenu(self, paddle_mode, *options)
+        self.reverse = tkinter.ttk.Button(self, text="Reverse", command=reverseCallBack)
+        self.left.grid(padx=2, column=0, row=1, sticky=(tkinter.W))
+        self.mode.grid(padx=2, column=0, row=2, sticky=(tkinter.W))
+        self.reverse.grid(padx=2, column=0, row=0, sticky=(tkinter.W))
+
+    def save_config(self):
+        # Needs paddle mode
+        pass
+
+    def restore_config(self, config):
+        # Needs paddle mode
+        pass
+
+class Speed(tkinter.ttk.Frame):
+    def __init__(self, master, **kwargs):
+        super(Speed, self).__init__(master, **kwargs)
+        self.wpmPlus = tkinter.ttk.Button(self, text="+")
+        self.wpmMinus = tkinter.ttk.Button(self, text="-")
+        self.wpm = tkinter.ttk.Label(self, text="18 WPM")
+        self.wpmPlus.grid(column=2, row=0)
+        self.wpm.grid(column=1, row=0)
+        self.wpmMinus.grid(column=0, row=0)
+
+    def save_config(self):
+        # Needs speed
+        pass
+
+    def restore_config(self, config):
+        # Needs speed
+        pass
+
+class MiscConfig(tkinter.ttk.Frame):
+    def __init__(self, master, connection, **kwargs):
+        super(MiscConfig, self).__init__(master, **kwargs)
         self.connection = connection
-        self.xmit_queue = xmit_queue
         top.rowconfigure(0, weight=1)
         top.columnconfigure(0, weight=1)
-        self.grid(column=0, row=0, sticky=(tkinter.N, tkinter.W, tkinter.E, tkinter.S))
-        self.left = MemoryButtons(self, 1, 6, encoder, connection)
-        self.right = MemoryButtons(self, 7, 6, encoder, connection)
-        self.left.grid(row=0, column=0, rowspan=3, sticky=(tkinter.N, tkinter.S))
-        self.right.grid(row=0, column=2, rowspan=3, sticky=(tkinter.N, tkinter.S))
-        self.topBar = TopBar(self)
-        self.topBar.grid(row=0, column=1, sticky=(tkinter.W, tkinter.E))
-        self.rowconfigure(0, weight=0)
-        self.rowconfigure(1, weight=1)
-        self.rowconfigure(2, weight=0)
+        self.paddleMode = PaddleMode(self)
+        self.paddleMode.grid(row=0, column=0)
         self.xmitters = TransmitterButtons(self, connection, relief="groove")
         self.xmitters.rowconfigure(0, weight=1)
-        self.xmitters.grid(pady=5, row=1, column=1, sticky=(tkinter.N, tkinter.S, tkinter.E, tkinter.W))
-        self.ta = tkinter.scrolledtext.ScrolledText(self, width=100, height=6)
-        self.ta.grid(row=2, column=1)
-        self.bind_all('<Alt-Key-q>', self.getout)
-        self.bind_all('<Key>', self.getout)
+        self.xmitters.grid(pady=5, row=1, column=0, sticky=(tkinter.N, tkinter.S, tkinter.E, tkinter.W))
+        self.speed = Speed(self)
+        self.speed.grid(row=2, column=0)
 
     def addChar(self, c):
         self.ta.insert("end", c)
@@ -386,16 +375,125 @@ class mainWindow(tkinter.ttk.Frame):
     def save_config(self):
         config = {}
         config['xmitters'] = self.xmitters.save_config()
-        config['topbar'] = self.topBar.save_config()
+        config['paddlemode'] = self.paddleMode.save_config()
+        config['speed'] = self.speed.save_config()
+        return config
+
+    def restore_config(self, config):
+        self.xmitters.restore_config(config['xmitters'])
+        self.paddleMode.restore_config(config['paddlemode'])
+        self.speed.restore_config(config['speed'])
+
+class Configuration(tkinter.ttk.Frame):
+    def __init__(self, master, encoder, connection, **kwargs):
+        super(Configuration, self).__init__(master, **kwargs)
+        self.encoder = encoder
+        self.connection = connection
+        self.xmit_queue = xmit_queue
+        top.rowconfigure(0, weight=1)
+        top.columnconfigure(0, weight=1)
+        self.left = MemoryButtons(self, 1, 6, encoder, connection)
+        self.center = MiscConfig(self, connection)
+        self.right = MemoryButtons(self, 7, 6, encoder, connection)
+        self.left.grid(row=0, column=0, rowspan=3, sticky=(tkinter.N, tkinter.S))
+        self.center.grid(row=0, column=1, rowspan=3, sticky=(tkinter.N, tkinter.S))
+        self.right.grid(row=0, column=2, rowspan=3, sticky=(tkinter.N, tkinter.S))
+
+    def addChar(self, c):
+        self.ta.insert("end", c)
+
+    def getout(self, event):
+        # print("Char:   '%s'" % event.char)
+        # print("Keysym: '%s'" % event.keysym)
+        # print("State:  '%s'" % event.state)
+        # 0x08 & event.state is ALT
+        if (0 != 0x08 & event.state) and ('q' == event.char):
+            quit()
+        if (16 == 0xfe & event.state):
+            xmitter = self.xmitters.selected()
+            if event.char.isspace():
+                # TODO:  Not repeat the word spaces
+                self.connection.key_up(xmitter, 70)
+            else:
+                try:
+                    for i in self.encoder.one_letter(event.char):
+                        if ('d' == i['code']):
+                            self.connection.key_down(xmitter, i['time'])
+                        else:
+                            self.connection.key_up(xmitter, i['time'])
+                except Exception as e:
+                    # print(e)
+                    print("Character %s not found" % event.char)
+                finally:
+                    self.connection.key_up(xmitter, 30)
+
+    def save_config(self):
+        config = {}
+        config['center'] = self.center.save_config()
         config['left'] = self.left.save_config()
         config['right'] = self.right.save_config()
         return config
 
     def restore_config(self, config):
-        self.xmitters.restore_config(config['xmitters'])
-        self.topBar.restore_config(config['topbar'])
         self.left.restore_config(config['left'])
+        self.center.restore_config(config['center'])
         self.right.restore_config(config['right'])
+
+# NOTE:  The display I want to configure for is 1024x600 pixels
+class mainWindow(tkinter.ttk.Frame):
+    def __init__(self, top, encoder, connection, **kwargs):
+        super().__init__(top)
+        self.encoder = encoder
+        self.connection = connection
+        self.xmit_queue = xmit_queue
+        top.rowconfigure(0, weight=1)
+        top.columnconfigure(0, weight=1)
+        self.grid(column=0, row=0, sticky=(tkinter.N, tkinter.W, tkinter.E, tkinter.S))
+        self.recordButton = RecordButton(self)
+        self.recordButton.grid(row=0, column=0, sticky=(tkinter.W, tkinter.E))
+        self.rowconfigure(0, weight=0)
+        self.rowconfigure(1, weight=1)
+        self.rowconfigure(2, weight=0)
+        self.configuration = Configuration(self, encoder, connection)
+        self.configuration.grid(row=1, column=0, sticky=(tkinter.W, tkinter.E))
+        self.ta = tkinter.scrolledtext.ScrolledText(self, width=100, height=6)
+        self.ta.grid(row=2, column=0)
+        self.bind_all('<Alt-Key-q>', self.getout)
+        self.bind_all('<Key>', self.getout)
+
+    def addChar(self, c):
+        self.ta.insert("end", c)
+
+    def getout(self, event):
+        # print("Char:   '%s'" % event.char)
+        # print("Keysym: '%s'" % event.keysym)
+        # print("State:  '%s'" % event.state)
+        # 0x08 & event.state is ALT
+        if (0 != 0x08 & event.state) and ('q' == event.char):
+            quit()
+        if (16 == 0xfe & event.state):
+            xmitter = self.xmitters.selected()
+            if event.char.isspace():
+                # TODO:  Not repeat the word spaces
+                self.connection.key_up(xmitter, 70)
+            else:
+                try:
+                    for i in self.encoder.one_letter(event.char):
+                        if ('d' == i['code']):
+                            self.connection.key_down(xmitter, i['time'])
+                        else:
+                            self.connection.key_up(xmitter, i['time'])
+                except Exception as e:
+                    # print(e)
+                    print("Character %s not found" % event.char)
+                finally:
+                    self.connection.key_up(xmitter, 30)
+
+    def save_config(self):
+        return self.configuration.save_config()
+
+    def restore_config(self, config):
+        self.configuration.restore_config(config)
 
 # Note:  If I'm going to allow the system to drive multiple transmitters
 # simultaneously, I'm going to have to work out a mechanism for dealing
