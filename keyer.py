@@ -34,6 +34,7 @@ class MemoryButton(tkinter.ttk.Button):
         self.bind('<Button-2>', self.c_clicked)
         self.bind('<Button-3>', self.r_clicked)
         self.content = []
+        self.content_text = f"Memory {self.which}"
         style = tkinter.ttk.Style()
         style.theme_use('alt')
         style.configure(self.stylename, anchor=anchor)
@@ -51,7 +52,7 @@ class MemoryButton(tkinter.ttk.Button):
             return self.error_thingie
 
     def save_config(self):
-        return [{'code':r['code'], 'time':r['time']} for r in self.content]
+        return {'text':self.content_text[:15], 'morse':[{'code':r['code'], 'time':r['time']} for r in self.content]}
 
     def restore_config(self, config):
         if False:
@@ -62,7 +63,10 @@ class MemoryButton(tkinter.ttk.Button):
                             {'action':self.key_down, 'code':'d', 'time':10},
                             {'action':self.key_up, 'code':'u', 'time':30}]
         else:
-            self.content = [{'action':self.action_from_code(r['code']), 'code':r['code'], 'time':r['time']} for r in config]
+            c = config.get('morse', [])
+            self.content = [{'action':self.action_from_code(r['code']), 'code':r['code'], 'time':r['time']} for r in config['morse']]
+            self.content_text = config.get('text', f"F{self.which}")
+            self.config(text = self.content_text)
 
     def clicked(self, foo):
         print("Clicked")
@@ -83,7 +87,6 @@ class MemoryButton(tkinter.ttk.Button):
         else:
             global recording_button
             # This needs to turn the recording off.  I'm not 100% sure how to achieve that.
-            self.recording_started = False
             if recording_button is None:
                 print("Starting the recording of memory %d" % self.which)
                 recording_button = self
@@ -92,6 +95,7 @@ class MemoryButton(tkinter.ttk.Button):
                 print("Recording memory %d" % self.which)
                 active_memory = self.which
                 self.content = []
+                self.content_text = ""
             else:
                 global record_button
                 record_button.stop_recording()
@@ -105,7 +109,8 @@ class MemoryButton(tkinter.ttk.Button):
         # I want to save the config if recording has actually started
         # if it hasn't, I may want to restore the old config
         if self.recording_started:
-            pass
+            # print(f"Setting the button text to {self.content_text}")
+            self.config(text = self.content_text[:15])
         self.recording_started = False
         global recording_button
         recording_button = None
@@ -138,13 +143,17 @@ class MemoryButton(tkinter.ttk.Button):
             self.content.append({'action':self.key_down, 'code':'d', 'time':int(length)})
         # print(self.content)
 
+    def decoded_char(self, c):
+        self.content_text = self.content_text + c
+        # print(c)
+
 class MemoryButtons(tkinter.ttk.Frame):
     def __init__(self, master, startCount, numButtons, encoder, connection, anchor, **kwargs):
         super(MemoryButtons, self).__init__(master, **kwargs)
         self.columnconfigure(0, weight=1)
         self.buttons = []
         for i in range(numButtons):
-            b = MemoryButton(self, encoder, connection, i+startCount, anchor, text="F%d"%(i+startCount))
+            b = MemoryButton(self, encoder, connection, i+startCount, anchor, text=f"Memory {(i+startCount)}")
             self.rowconfigure(i, weight=1)
             b.grid(column=0, row=i, padx=2, pady=2, sticky="nsew")
             self.buttons.append(b)
@@ -162,6 +171,7 @@ class MemoryButtons(tkinter.ttk.Frame):
         for button in self.buttons:
             if count < max:
                 button.restore_config(config[count])
+                count = count + 1
 
 def changeDropdown(*args):
     global paddle_mode;
@@ -169,11 +179,10 @@ def changeDropdown(*args):
 
 def reverseCallBack():
     dongle_connect.reverse()
-
 class RecordButton(tkinter.ttk.Button):
-    def __init__(self, master, text="Record Memory", **kwargs):
+    def __init__(self, master, **kwargs):
         self.stylename = "record.TButton"
-        super(RecordButton, self).__init__(master, style=self.stylename, **kwargs)
+        super(RecordButton, self).__init__(master, style=self.stylename, text="Record Memory", **kwargs)
         style = tkinter.ttk.Style()
         self.bind('<Button-1>', self.clicked)
         style.theme_use('alt')
@@ -443,7 +452,9 @@ class mainWindow(tkinter.ttk.Frame):
         self.connection = connection
         self.xmit_queue = xmit_queue
         self.grid(column=0, row=0)
-        self.recordButton = RecordButton(self)
+        global record_button
+        record_button = RecordButton(self)
+        self.recordButton = record_button
         self.recordButton.grid(row=0, column=0)
         top.rowconfigure(0, weight=1)
         top.columnconfigure(0, weight=1)
@@ -574,8 +585,6 @@ class recvThread(threading.Thread):
                         if 'd' == line[0] and 0 < int(line[2]):
                             print(f"recording a sample of {sample}")
                             samples = samples[1:] + [log(float(line[2]))]
-                    if None is not recording_button:
-                        recording_button.key_input(line[0], line[2])
                     # The timing numbers are going to be 1.72 * the dot time and
                     # 4.5 * the dot time.
                     # For iambic and semiautomatic modes, the dot time is 10.  For
@@ -583,6 +592,10 @@ class recvThread(threading.Thread):
                     # morse that was hand sent and the second number will be 2.6 times
                     # the first one
                     c = self.decoder.one_symbol({"code":line[0], "time":line[2]}, ditDahSplit, wordSplit)
+                    if None is not recording_button:
+                        recording_button.key_input(line[0], line[2])
+                        if c is not None:
+                            recording_button.decoded_char(c)
                     if c is not None:
                         self.window.addChar(c)
                         # stdout.write(c)
