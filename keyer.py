@@ -24,7 +24,7 @@ record_button = None
 # Memory button.  The configuration for a memory button is the contents of the memory and whatever else needs to be there
 
 class MemoryButton(tkinter.ttk.Button):
-    def __init__(self, master, encoder, connection, which, **kwargs):
+    def __init__(self, master, encoder, connection, which, anchor, **kwargs):
         self.stylename = "F%d.TButton" % which
         super(MemoryButton, self).__init__(master, style=self.stylename, **kwargs)
         self.encoder = encoder
@@ -36,6 +36,7 @@ class MemoryButton(tkinter.ttk.Button):
         self.content = []
         style = tkinter.ttk.Style()
         style.theme_use('alt')
+        style.configure(self.stylename, anchor=anchor)
         self.background_normal = tkinter.ttk.Style().lookup("TButton", "background")
         self.background_active = tkinter.ttk.Style().lookup("TButton", "background", state=["active"])
         self.recording_started = False
@@ -138,14 +139,14 @@ class MemoryButton(tkinter.ttk.Button):
         # print(self.content)
 
 class MemoryButtons(tkinter.ttk.Frame):
-    def __init__(self, master, startCount, numButtons, encoder, connection, **kwargs):
+    def __init__(self, master, startCount, numButtons, encoder, connection, anchor, **kwargs):
         super(MemoryButtons, self).__init__(master, **kwargs)
         self.columnconfigure(0, weight=1)
         self.buttons = []
         for i in range(numButtons):
-            b = MemoryButton(self, encoder, connection, i+startCount, text="F%d"%(i+startCount))
+            b = MemoryButton(self, encoder, connection, i+startCount, anchor, text="F%d"%(i+startCount))
             self.rowconfigure(i, weight=1)
-            b.grid(column=0, row=i, padx=2, pady=2, sticky=(tkinter.N, tkinter.S))
+            b.grid(column=0, row=i, padx=2, pady=2, sticky="nsew")
             self.buttons.append(b)
 
     def save_config(self):
@@ -170,7 +171,7 @@ def reverseCallBack():
     dongle_connect.reverse()
 
 class RecordButton(tkinter.ttk.Button):
-    def __init__(self, master, **kwargs):
+    def __init__(self, master, text="Record Memory", **kwargs):
         self.stylename = "record.TButton"
         super(RecordButton, self).__init__(master, style=self.stylename, **kwargs)
         style = tkinter.ttk.Style()
@@ -241,7 +242,7 @@ class TransmitterButton(tkinter.ttk.Button):
 
 class TransmitterButtons(tkinter.ttk.Frame):
     def __init__(self, master, connection, **kwargs):
-        super(TransmitterButtons, self).__init__(master, **kwargs)
+        super(TransmitterButtons, self).__init__(master, relief="groove", **kwargs)
         self.selected_button = None
         self.buttons = []
         global style
@@ -251,14 +252,10 @@ class TransmitterButtons(tkinter.ttk.Frame):
             style.configure(stylename, background='red', relief='sunken')
             style.map(stylename, background=[('active', 'pink')], relief=[('active', 'raised')])
             self.buttons.append(TransmitterButton(self, i, stylename, connection, text="Transmitter\n%d" % (i+1), style=stylename))
-        self.columnconfigure(0, weight=1)
-        self.columnconfigure(1, weight=1)
-        self.rowconfigure(0, weight=1)
-        self.rowconfigure(1, weight=1)
-        self.buttons[0].grid(padx=10, pady=10, column=0, row=0, sticky=(tkinter.N, tkinter.S, tkinter.E, tkinter.W))
-        self.buttons[1].grid(padx=10, pady=10, column=1, row=0, sticky=(tkinter.N, tkinter.S, tkinter.E, tkinter.W))
-        self.buttons[2].grid(padx=10, pady=10, column=0, row=1, sticky=(tkinter.N, tkinter.S, tkinter.E, tkinter.W))
-        self.buttons[3].grid(padx=10, pady=10, column=1, row=1, sticky=(tkinter.N, tkinter.S, tkinter.E, tkinter.W))
+        self.buttons[0].grid(padx=10, pady=10, column=0, row=0)
+        self.buttons[1].grid(padx=10, pady=10, column=1, row=0)
+        self.buttons[2].grid(padx=10, pady=10, column=0, row=1)
+        self.buttons[3].grid(padx=10, pady=10, column=1, row=1)
         # self.buttons[self.selected_button].picked()
 
     def save_config(self):
@@ -300,9 +297,9 @@ class PaddleMode(tkinter.ttk.Frame):
         paddle_mode.trace('w', changeDropdown)
         self.mode = tkinter.OptionMenu(self, paddle_mode, *options)
         self.reverse = tkinter.ttk.Button(self, text="Reverse", command=reverseCallBack)
-        self.left.grid(padx=2, column=0, row=1, sticky=(tkinter.W))
-        self.mode.grid(padx=2, column=0, row=2, sticky=(tkinter.W))
-        self.reverse.grid(padx=2, column=0, row=0, sticky=(tkinter.W))
+        self.left.grid(padx=2, column=0, row=1)
+        self.mode.grid(padx=2, column=0, row=2)
+        self.reverse.grid(padx=2, column=0, row=0)
 
     def save_config(self):
         # Needs paddle mode
@@ -334,13 +331,11 @@ class MiscConfig(tkinter.ttk.Frame):
     def __init__(self, master, connection, **kwargs):
         super(MiscConfig, self).__init__(master, **kwargs)
         self.connection = connection
-        top.rowconfigure(0, weight=1)
-        top.columnconfigure(0, weight=1)
+        self.columnconfigure(0, weight=0)
         self.paddleMode = PaddleMode(self)
         self.paddleMode.grid(row=0, column=0)
-        self.xmitters = TransmitterButtons(self, connection, relief="groove")
-        self.xmitters.rowconfigure(0, weight=1)
-        self.xmitters.grid(pady=5, row=1, column=0, sticky=(tkinter.N, tkinter.S, tkinter.E, tkinter.W))
+        self.xmitters = TransmitterButtons(self, connection, width=2000,  height=100)
+        self.xmitters.grid(pady=5, row=1, column=0)
         self.speed = Speed(self)
         self.speed.grid(row=2, column=0)
 
@@ -390,14 +385,15 @@ class Configuration(tkinter.ttk.Frame):
         self.encoder = encoder
         self.connection = connection
         self.xmit_queue = xmit_queue
-        top.rowconfigure(0, weight=1)
-        top.columnconfigure(0, weight=1)
-        self.left = MemoryButtons(self, 1, 6, encoder, connection)
+        self.columnconfigure(0, weight=1)
+        self.columnconfigure(1, weight=0)
+        self.columnconfigure(2, weight=1)
+        self.left = MemoryButtons(self, 1, 6, encoder, connection, "w")
         self.center = MiscConfig(self, connection)
-        self.right = MemoryButtons(self, 7, 6, encoder, connection)
-        self.left.grid(row=0, column=0, rowspan=3, sticky=(tkinter.N, tkinter.S))
-        self.center.grid(row=0, column=1, rowspan=3, sticky=(tkinter.N, tkinter.S))
-        self.right.grid(row=0, column=2, rowspan=3, sticky=(tkinter.N, tkinter.S))
+        self.right = MemoryButtons(self, 7, 6, encoder, connection, "e")
+        self.left.grid(row=0, column=0, sticky="nsew")
+        self.center.grid(row=0, column=1)
+        self.right.grid(row=0, column=2, sticky="nsew")
 
     def addChar(self, c):
         self.ta.insert("end", c)
@@ -446,17 +442,17 @@ class mainWindow(tkinter.ttk.Frame):
         self.encoder = encoder
         self.connection = connection
         self.xmit_queue = xmit_queue
+        self.grid(column=0, row=0)
+        self.recordButton = RecordButton(self)
+        self.recordButton.grid(row=0, column=0)
         top.rowconfigure(0, weight=1)
         top.columnconfigure(0, weight=1)
-        self.grid(column=0, row=0, sticky=(tkinter.N, tkinter.W, tkinter.E, tkinter.S))
-        self.recordButton = RecordButton(self)
-        self.recordButton.grid(row=0, column=0, sticky=(tkinter.W, tkinter.E))
         self.rowconfigure(0, weight=0)
-        self.rowconfigure(1, weight=1)
-        self.rowconfigure(2, weight=0)
+        self.rowconfigure(1, weight=0)
+        self.rowconfigure(2, weight=1)
         self.configuration = Configuration(self, encoder, connection)
-        self.configuration.grid(row=1, column=0, sticky=(tkinter.W, tkinter.E))
-        self.ta = tkinter.scrolledtext.ScrolledText(self, width=100, height=6)
+        self.configuration.grid(row=1, column=0, sticky="nsew")
+        self.ta = tkinter.scrolledtext.ScrolledText(self, height=6)
         self.ta.grid(row=2, column=0)
         self.bind_all('<Alt-Key-q>', self.getout)
         self.bind_all('<Key>', self.getout)
